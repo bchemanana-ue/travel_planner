@@ -13,10 +13,7 @@ from datetime import datetime, timezone
 load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
 
-# Максимальный возраст initData по умолчанию — сутки
 DEFAULT_MAX_AUTH_AGE = 86400
-
-# Допустимое расхождение часов клиента и сервера
 CLOCK_SKEW = 60
 
 
@@ -32,7 +29,6 @@ def get_max_auth_age() -> int:
 
     try:
         value = int(raw_value)
-
     except ValueError:
         return DEFAULT_MAX_AUTH_AGE
 
@@ -43,17 +39,6 @@ def get_max_auth_age() -> int:
 
 
 def validate_telegram_init_data(init_data: str):
-    """Проверяет initData Telegram Mini App и возвращает данные пользователя.
-
-    Алгоритм взят из документации Telegram:
-    secret_key = HMAC_SHA256(key="WebAppData", msg=bot_token)
-    hash = HMAC_SHA256(key=secret_key, msg=data_check_string)
-
-    data_check_string — все полученные поля, отсортированные по ключу,
-    в формате key=value через перевод строки. Поле hash исключается,
-    остальные поля (включая signature) участвуют в проверке.
-    """
-
     bot_token = get_bot_token()
 
     if not bot_token:
@@ -84,11 +69,14 @@ def validate_telegram_init_data(init_data: str):
     if (
         not original_hash
         or len(original_hash) != 64
-        or any(char not in "0123456789abcdefABCDEF" for char in original_hash)
+        or any(
+            char not in "0123456789abcdefABCDEF"
+            for char in original_hash
+        )
     ):
         raise ValueError("Некорректная подпись Telegram")
 
-    launch_params = "\n".join(
+    data_check_string = "\n".join(
         f"{key}={value}"
         for key, value in sorted(params.items())
     )
@@ -101,11 +89,14 @@ def validate_telegram_init_data(init_data: str):
 
     calculated_hash = hmac.new(
         key=secret_key,
-        msg=launch_params.encode("utf-8"),
+        msg=data_check_string.encode("utf-8"),
         digestmod=hashlib.sha256
     ).hexdigest()
 
-    if not hmac.compare_digest(calculated_hash, original_hash.lower()):
+    if not hmac.compare_digest(
+        calculated_hash,
+        original_hash.lower()
+    ):
         raise ValueError("Подпись Telegram недействительна")
 
     try:
@@ -113,9 +104,7 @@ def validate_telegram_init_data(init_data: str):
     except (KeyError, ValueError):
         raise ValueError("Некорректная дата авторизации")
 
-    current_timestamp = int(
-        datetime.now(timezone.utc).timestamp()
-    )
+    current_timestamp = int(datetime.now(timezone.utc).timestamp())
 
     if current_timestamp - auth_date > get_max_auth_age():
         raise ValueError("Данные авторизации устарели")

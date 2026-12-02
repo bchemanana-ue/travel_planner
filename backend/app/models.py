@@ -20,10 +20,15 @@ class User(Base):
 
     id = Column(Integer, primary_key=True, index=True)
 
+
     # Идентификатор пользователя в MAX Mini App
     max_user_id = Column(String, unique=True, nullable=True)
 
     # Идентификатор пользователя в Telegram Mini App
+    telegram_user_id = Column(String, unique=True, nullable=True)
+
+
+    max_user_id = Column(String, unique=True, nullable=True)
     telegram_user_id = Column(String, unique=True, nullable=True)
 
     display_name = Column(String, nullable=True)

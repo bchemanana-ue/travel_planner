@@ -42,6 +42,7 @@ def find_user(
     max_user_id: str | None = None,
     telegram_user_id: str | None = None
 ) -> models.User | None:
+
     if telegram_user_id is not None:
         return db.query(models.User).filter(
             models.User.telegram_user_id == telegram_user_id
@@ -59,6 +60,7 @@ def create_user(
     telegram_user_id: str | None = None,
     display_name: str | None = None
 ) -> models.User:
+
     user = models.User(
         max_user_id=max_user_id,
         telegram_user_id=telegram_user_id,
@@ -72,7 +74,6 @@ def create_user(
 
     except SQLAlchemyError:
         db.rollback()
-
         raise HTTPException(
             status_code=500,
             detail="Не удалось создать пользователя"
@@ -85,61 +86,55 @@ def create_user(
 def get_current_user(
     db: Session = Depends(get_db),
     x_max_init_data: str | None = Header(default=None),
-    x_telegram_init_data: str | None = Header(default=None)
+    x_telegram_init_data: str | None = Header(
+        default=None,
+        alias="X-Telegram-Init-Data"
+    )
 ):
-    # Telegram Mini App имеет приоритет, если передан его заголовок
-    if x_telegram_init_data:
-        try:
-            telegram_user = validate_telegram_init_data(
+    if x_max_init_data and x_telegram_init_data:
+        raise HTTPException(
+            status_code=400,
+            detail="Используйте только один способ авторизации"
+        )
+
+    if not x_max_init_data and not x_telegram_init_data:
+        raise HTTPException(
+            status_code=401,
+            detail="Необходима авторизация через MAX или Telegram"
+        )
+
+    try:
+        if x_max_init_data:
+            platform_user = validate_max_init_data(x_max_init_data)
+
+            user = find_user(
+                db,
+                max_user_id=str(platform_user["id"])
+            )
+
+        else:
+            platform_user = validate_telegram_init_data(
                 x_telegram_init_data
             )
 
-        except ValueError:
-            raise HTTPException(
-                status_code=401,
-                detail="Недействительные данные авторизации Telegram"
+            user = find_user(
+                db,
+                telegram_user_id=str(platform_user["id"])
             )
 
-        user = find_user(
-            db,
-            telegram_user_id=str(telegram_user["id"])
+    except ValueError:
+        raise HTTPException(
+            status_code=401,
+            detail="Недействительные данные авторизации"
         )
 
-        if user is None:
-            raise HTTPException(
-                status_code=401,
-                detail="Пользователь не авторизован"
-            )
-
-        return user
-
-    if x_max_init_data:
-        try:
-            max_user = validate_max_init_data(x_max_init_data)
-
-        except ValueError:
-            raise HTTPException(
-                status_code=401,
-                detail="Недействительные данные авторизации MAX"
-            )
-
-        user = find_user(
-            db,
-            max_user_id=str(max_user["id"])
+    if user is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Пользователь не авторизован"
         )
 
-        if user is None:
-            raise HTTPException(
-                status_code=401,
-                detail="Пользователь не авторизован"
-            )
-
-        return user
-
-    raise HTTPException(
-        status_code=401,
-        detail="Необходима авторизация через Telegram или MAX"
-    )
+    return user
 
 
 # Проверка прав администратора
@@ -188,18 +183,23 @@ def authenticate_max(
         )
 
     return {
-        "message": "Авторизация прошла успешно",
+        "message": "Авторизация через MAX прошла успешно",
         "user_id": user.id,
         "max_user_id": user.max_user_id,
-        "display_name": user.display_name
+        "telegram_user_id": user.telegram_user_id,
+        "display_name": user.display_name,
+        "role": user.role
     }
 
 
-# Авторизация и регистрация через Telegram Mini App
+# Авторизация и регистрация через Telegram
 @router.post("/telegram")
 def authenticate_telegram(
     db: Session = Depends(get_db),
-    x_telegram_init_data: str | None = Header(default=None)
+    x_telegram_init_data: str | None = Header(
+        default=None,
+        alias="X-Telegram-Init-Data"
+    )
 ):
     if not x_telegram_init_data:
         raise HTTPException(
@@ -220,7 +220,10 @@ def authenticate_telegram(
 
     telegram_user_id = str(telegram_user["id"])
 
-    user = find_user(db, telegram_user_id=telegram_user_id)
+    user = find_user(
+        db,
+        telegram_user_id=telegram_user_id
+    )
 
     if user is None:
         user = create_user(
@@ -230,8 +233,9 @@ def authenticate_telegram(
         )
 
     return {
-        "message": "Авторизация прошла успешно",
+        "message": "Авторизация через Telegram прошла успешно",
         "user_id": user.id,
+        "max_user_id": user.max_user_id,
         "telegram_user_id": user.telegram_user_id,
         "display_name": user.display_name,
         "role": user.role

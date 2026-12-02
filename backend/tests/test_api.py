@@ -1,4 +1,8 @@
 from app import models
+from app.models import User
+from tests.test_telegram_auth import create_telegram_init_data
+
+
 # ==============================
 # 1. Проверка работы приложения
 # ==============================
@@ -427,3 +431,51 @@ def test_delete_trip_with_related_data(client, db_session):
 
     assert message is not None
     assert message.trip_id is None
+
+def test_telegram_access_to_protected_route(
+    client_factory,
+    db_session,
+    monkeypatch
+):
+    bot_token = "test_telegram_token"
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", bot_token)
+
+    init_data = create_telegram_init_data(
+        987654,
+        bot_token,
+        "Anna"
+    )
+
+    with client_factory() as client:
+        auth_response = client.post(
+            "/auth/telegram",
+            headers={"X-Telegram-Init-Data": init_data}
+        )
+
+        assert auth_response.status_code == 200
+
+        response = client.post(
+            "/trips/",
+            headers={"X-Telegram-Init-Data": init_data},
+            json={
+                "title": "Путешествие через Telegram",
+                "destination": "Казань",
+                "days": 2
+            }
+        )
+
+    assert response.status_code == 200
+    assert response.json()["title"] == "Путешествие через Telegram"
+
+    user = db_session.query(User).filter(
+        User.telegram_user_id == "987654"
+    ).first()
+
+    assert user is not None
+
+    trip = db_session.query(models.Trip).filter(
+        models.Trip.title == "Путешествие через Telegram"
+    ).first()
+
+    assert trip is not None
+    assert trip.user_id == user.id
