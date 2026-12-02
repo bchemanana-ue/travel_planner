@@ -1,10 +1,13 @@
+from pathlib import Path
+
 from fastapi import FastAPI, Depends, HTTPException
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from . import models
 from .database import get_db
-from .routers import trips, places, budgets, chat, auth, ai
+from .routers import trips, places, budgets, chat, auth, ai, telegram
 
 
 app = FastAPI(
@@ -21,6 +24,18 @@ app.include_router(budgets.router)
 app.include_router(chat.router)
 app.include_router(auth.router)
 app.include_router(ai.router)
+app.include_router(telegram.router)
+
+
+# Статическое Mini App для Telegram
+WEBAPP_DIR = Path(__file__).resolve().parents[1] / "webapp"
+
+if WEBAPP_DIR.is_dir():
+    app.mount(
+        "/webapp",
+        StaticFiles(directory=str(WEBAPP_DIR), html=True),
+        name="webapp"
+    )
 
 
 # Главная страница

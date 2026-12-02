@@ -321,3 +321,32 @@ def test_validate_invalid_user_id(monkeypatch):
 
     except ValueError:
         pass
+
+
+# Проверяем профиль пользователя MAX
+def test_max_auth_me(unauthenticated_client, monkeypatch):
+    bot_token = "test_bot_token"
+    monkeypatch.setenv("MAX_BOT_TOKEN", bot_token)
+
+    init_data = create_max_init_data(
+        user_id=12345,
+        bot_token=bot_token
+    )
+
+    unauthenticated_client.post(
+        "/auth/max",
+        headers={"X-Max-Init-Data": init_data}
+    )
+
+    response = unauthenticated_client.get(
+        "/auth/me",
+        headers={"X-Max-Init-Data": init_data}
+    )
+
+    assert response.status_code == 200
+
+    body = response.json()
+
+    assert body["identity_provider"] == "max"
+    assert body["max_user_id"] == "12345"
+    assert body["telegram_user_id"] is None
