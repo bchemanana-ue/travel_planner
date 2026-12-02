@@ -1,5 +1,5 @@
 # Переменные окружения и секреты
-.env
+backend/.env
 .env.*
 !.env.example
 backend/.env

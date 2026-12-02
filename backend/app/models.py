@@ -1,4 +1,5 @@
 from sqlalchemy import (
+    CheckConstraint,
     Column,
     Integer,
     String,
@@ -18,7 +19,13 @@ class User(Base):
     __tablename__ = "users"
 
     id = Column(Integer, primary_key=True, index=True)
-    max_user_id = Column(String, unique=True, nullable=False)
+
+    # Идентификатор пользователя в MAX Mini App
+    max_user_id = Column(String, unique=True, nullable=True)
+
+    # Идентификатор пользователя в Telegram Mini App
+    telegram_user_id = Column(String, unique=True, nullable=True)
+
     display_name = Column(String, nullable=True)
 
     role = Column(
@@ -31,6 +38,13 @@ class User(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
     trips = relationship("Trip", back_populates="user")
+
+    __table_args__ = (
+        CheckConstraint(
+            "max_user_id IS NOT NULL OR telegram_user_id IS NOT NULL",
+            name="ck_users_identity_present"
+        ),
+    )
 
 
 class Trip(Base):

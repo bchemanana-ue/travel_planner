@@ -1,0 +1,29 @@
+# Дополнительный файл для развёртывания на сервере с HTTPS.
+#
+# Запуск:
+#   DOMAIN=example.com docker compose \
+#     -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# Caddy слушает 80/443, сам получает сертификат Let's Encrypt
+# и проксирует запросы в backend.
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    container_name: travel_planner_caddy
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?Задайте DOMAIN, например DOMAIN=example.com}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - backend
+
+volumes:
+  caddy_data:
+  caddy_config:

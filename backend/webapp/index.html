@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#2481cc">
+    <title>Travel Planner</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <main class="app">
+        <header class="app__header">
+            <div class="app__titles">
+                <h1 class="app__title">Travel Planner</h1>
+                <p class="app__subtitle" id="user-name">Загрузка…</p>
+            </div>
+            <span class="badge" id="role-badge" hidden></span>
+        </header>
+
+        <p class="notice notice--error" id="error" hidden></p>
+
+        <section class="card" id="auth-card" hidden>
+            <h2 class="card__title">Откройте приложение из Telegram</h2>
+            <p class="card__text">
+                Данные авторизации Telegram Mini App не найдены.
+                Запустите приложение через бота командой <code>/start</code>.
+            </p>
+        </section>
+
+        <section class="card" id="create-card" hidden>
+            <h2 class="card__title">Новая поездка</h2>
+            <form class="form" id="trip-form">
+                <label class="field">
+                    <span class="field__label">Название</span>
+                    <input
+                        class="field__input"
+                        name="title"
+                        type="text"
+                        maxlength="200"
+                        placeholder="Выходные в Казани"
+                        required
+                    >
+                </label>
+
+                <label class="field">
+                    <span class="field__label">Направление</span>
+                    <input
+                        class="field__input"
+                        name="destination"
+                        type="text"
+                        maxlength="200"
+                        placeholder="Казань"
+                        required
+                    >
+                </label>
+
+                <label class="field">
+                    <span class="field__label">Количество дней</span>
+                    <select class="field__input" name="days">
+                        <option value="1">1 день</option>
+                        <option value="2" selected>2 дня</option>
+                        <option value="3">3 дня</option>
+                    </select>
+                </label>
+
+                <button class="button" type="submit">Создать поездку</button>
+            </form>
+        </section>
+
+        <section class="card" id="trips-card" hidden>
+            <h2 class="card__title">Мои поездки</h2>
+            <p class="card__text" id="trips-empty" hidden>
+                Пока нет поездок — создайте первую.
+            </p>
+            <ul class="trips" id="trips"></ul>
+        </section>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>

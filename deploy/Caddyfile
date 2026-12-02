@@ -1,0 +1,10 @@
+# HTTPS для Travel Planner.
+# Домен подставляется из переменной DOMAIN (см. docker-compose.prod.yml).
+# Сертификат Let's Encrypt Caddy получает и продлевает сам.
+
+{$DOMAIN} {
+	encode gzip
+
+	# Долгоживущие соединения не нужны, но и не мешают
+	reverse_proxy backend:8000
+}
