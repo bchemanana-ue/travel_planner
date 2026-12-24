@@ -110,15 +110,26 @@ def test_create_place_without_admin(client):
     assert response.status_code == 403
 
 
-def test_create_place_as_admin(admin_client):
+def test_create_place_as_admin(admin_client, db_session):
+    region = models.Region(
+        slug="tatarstan",
+        name="Татарстан",
+        kind="sight"
+    )
+
+    db_session.add(region)
+    db_session.commit()
+    db_session.refresh(region)
     response = admin_client.post(
         "/places/",
         json={
             "name": "Казанский кремль",
-            "description": "Исторический комплекс",
-            "category": "Достопримечательность",
-            "region": "Татарстан",
-            "average_price": 600
+            "region_id": region.id,
+            "place_type": "Достопримечательность",
+            "tags": "Исторический комплекс",
+            "price_from": 600,
+            "price_to": 600,
+            "price_unit": "руб."
         }
     )
 
@@ -260,13 +271,26 @@ def test_get_chat_messages(client):
 # ==============================
 
 def test_create_ai_plan(client, db_session):
-    # Создаём тестовое место непосредственно в тестовой базе
+    # Создаём регион
+    region = models.Region(
+        slug="tatarstan",
+        name="Татарстан",
+        kind="sight"
+    )
+
+    db_session.add(region)
+    db_session.commit()
+    db_session.refresh(region)
+
+    # Создаём тестовое место
     place = models.Place(
         name="Казанский кремль",
-        description="Исторический комплекс",
-        category="Достопримечательность",
-        region="Татарстан",
-        average_price=600
+        region_id=region.id,
+        place_type="Достопримечательность",
+        tags="Исторический комплекс",
+        price_from=600,
+        price_to=600,
+        price_unit="руб."
     )
 
     db_session.add(place)
@@ -353,11 +377,22 @@ def test_delete_trip_with_related_data(client, db_session):
 
     trip_id = trip_response.json()["id"]
 
-    # 2. Создаём место
+    # 2. Создаём регион
+    region = models.Region(
+        slug="tatarstan",
+        name="Татарстан",
+        kind="sight"
+    )
+
+    db_session.add(region)
+    db_session.commit()
+    db_session.refresh(region)
+
+    # 3. Создаём место
     place = models.Place(
         name="Казанский кремль",
-        category="Достопримечательность",
-        region="Татарстан"
+        region_id=region.id,
+        place_type="Достопримечательность"
     )
 
     db_session.add(place)

@@ -1,6 +1,6 @@
 from pydantic import BaseModel, ConfigDict, Field
 from datetime import datetime
-
+from pydantic import model_validator
 
 class TripCreate(BaseModel):
     title: str = Field(min_length=1, max_length=200)
@@ -21,17 +21,33 @@ class TripResponse(BaseModel):
 
 class PlaceCreate(BaseModel):
     name: str = Field(min_length=1, max_length=200)
-    description: str | None = None
-    category: str = Field(min_length=1, max_length=100)
-    region: str = Field(min_length=1, max_length=200)
+    region_id: int = Field(gt=0)
+    place_type: str = Field(min_length=1, max_length=100)
 
-    latitude: float | None = None
-    longitude: float | None = None
+    tags: str | None = None
 
-    average_price: float | None = Field(
-        default=None,
-        ge=0
-    )
+    price_from: float | None = Field(default=None, ge=0)
+    price_to: float | None = Field(default=None, ge=0)
+
+    price_unit: str | None = None
+    price_note: str | None = None
+
+    verified: bool = False
+    free_entry: bool = False
+    permit_needed: bool = False
+
+    booking_note: str | None = None
+    url_note: str | None = None
+
+    @model_validator(mode="after")
+    def check_price_range(self):
+        if (
+                self.price_from is not None
+                and self.price_to is not None
+                and self.price_to < self.price_from
+        ):
+            raise ValueError("price_to не может быть меньше price_from")
+        return self
 
 
 class TripPlaceCreate(BaseModel):

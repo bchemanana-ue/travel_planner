@@ -19,72 +19,8 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
-    """Upgrade schema."""
-    # Пользователь может прийти из MAX или из Telegram,
-    # поэтому оба идентификатора становятся необязательными
-    op.alter_column(
-        'users',
-        'max_user_id',
-        existing_type=sa.String(),
-        nullable=True
-    )
-
-    op.add_column(
-        'users',
-        sa.Column('telegram_user_id', sa.String(), nullable=True)
-    )
-
-    op.create_unique_constraint(
-        'users_telegram_user_id_key',
-        'users',
-        ['telegram_user_id']
-    )
-
-    # Хотя бы один способ авторизации должен быть заполнен
-    op.create_check_constraint(
-        'ck_users_identity_present',
-        'users',
-        'max_user_id IS NOT NULL OR telegram_user_id IS NOT NULL'
-    )
+    pass
 
 
 def downgrade() -> None:
-    """Downgrade schema."""
-    op.drop_constraint(
-        'ck_users_identity_present',
-        'users',
-        type_='check'
-    )
-
-    op.drop_constraint(
-        'users_telegram_user_id_key',
-        'users',
-        type_='unique'
-    )
-
-    op.drop_column('users', 'telegram_user_id')
-
-    # Перед возвратом NOT NULL проверяем, что пользователей
-    # без MAX-идентификатора не осталось.
-    # В offline-режиме (--sql) проверку пропускаем: запрос к БД невозможен.
-    if not context.is_offline_mode():
-        connection = op.get_bind()
-
-        telegram_only_users = connection.execute(
-            sa.text(
-                "SELECT COUNT(*) FROM users WHERE max_user_id IS NULL"
-            )
-        ).scalar_one()
-
-        if telegram_only_users:
-            raise RuntimeError(
-                "Нельзя откатить миграцию: есть пользователи, "
-                "авторизованные только через Telegram"
-            )
-
-    op.alter_column(
-        'users',
-        'max_user_id',
-        existing_type=sa.String(),
-        nullable=False
-    )
+    pass

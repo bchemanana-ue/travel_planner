@@ -30,14 +30,25 @@ def save_changes(db: Session, instance=None):
         )
 
 
+# Проверка существования региона
+def check_region(db: Session, region_id: int):
+    region = db.query(models.Region).filter(
+        models.Region.id == region_id
+    ).first()
+
+    if region is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Регион не найден"
+        )
+
+
 # Получение всех мест
 @router.get("/")
 def get_places(
     db: Session = Depends(get_db)
 ):
-    places = db.query(models.Place).all()
-
-    return places
+    return db.query(models.Place).all()
 
 
 # Создание места
@@ -47,15 +58,9 @@ def create_place(
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_admin)
 ):
-    new_place = models.Place(
-        name=place.name,
-        description=place.description,
-        category=place.category,
-        region=place.region,
-        latitude=place.latitude,
-        longitude=place.longitude,
-        average_price=place.average_price
-    )
+    check_region(db, place.region_id)
+
+    new_place = models.Place(**place.model_dump())
 
     db.add(new_place)
 
@@ -137,13 +142,10 @@ def update_place(
             detail="Место не найдено"
         )
 
-    place.name = place_data.name
-    place.description = place_data.description
-    place.category = place_data.category
-    place.region = place_data.region
-    place.latitude = place_data.latitude
-    place.longitude = place_data.longitude
-    place.average_price = place_data.average_price
+    check_region(db, place_data.region_id)
+
+    for field, value in place_data.model_dump().items():
+        setattr(place, field, value)
 
     save_changes(db, place)
 

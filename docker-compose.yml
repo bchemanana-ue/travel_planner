@@ -24,6 +24,8 @@ services:
       - ./backend/.env
     environment:
       DATABASE_URL: postgresql+psycopg://travel_user:travel_password@db:5432/travel_planner
+    volumes:
+      - ./backend:/app
     ports:
       - "8000:8000"
     depends_on:
