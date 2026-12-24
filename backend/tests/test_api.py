@@ -442,8 +442,11 @@ def test_telegram_access_to_protected_route(
 
     init_data = create_telegram_init_data(
         987654,
-        bot_token,
-        "Anna"
+        bot_token=bot_token,
+        user={
+            "id": 987654,
+            "first_name": "Anna"
+        }
     )
 
     with client_factory() as client:
@@ -452,7 +455,7 @@ def test_telegram_access_to_protected_route(
             headers={"X-Telegram-Init-Data": init_data}
         )
 
-        assert auth_response.status_code == 200
+        assert auth_response.status_code == 200, auth_response.text
 
         response = client.post(
             "/trips/",

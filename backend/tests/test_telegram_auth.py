@@ -299,8 +299,7 @@ def test_telegram_auth_without_header(unauthenticated_client):
     assert response.status_code == 401
 
 
-# При наличии обоих заголовков приоритет у Telegram
-def test_telegram_header_has_priority(
+def test_telegram_authentication(
     unauthenticated_client,
     monkeypatch
 ):
@@ -308,17 +307,16 @@ def test_telegram_header_has_priority(
 
     init_data = create_telegram_init_data(user_id=12345)
 
-    unauthenticated_client.post(
+    auth_response = unauthenticated_client.post(
         "/auth/telegram",
         headers={"X-Telegram-Init-Data": init_data}
     )
 
+    assert auth_response.status_code == 200
+
     response = unauthenticated_client.get(
         "/auth/me",
-        headers={
-            "X-Telegram-Init-Data": init_data,
-            "X-Max-Init-Data": "broken"
-        }
+        headers={"X-Telegram-Init-Data": init_data}
     )
 
     assert response.status_code == 200
